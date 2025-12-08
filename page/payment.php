@@ -18,26 +18,39 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET') {
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     //$payment_method = req('payment') ?? redirect("/");
     $total_price = $_SESSION['total_price'] ?? redirect("/");
+
+    try {
+        $pdo->beginTransaction();
     
-    $pdo->beginTransaction();
-
-    $stm = $pdo->prepare('INSERT INTO guest_order
-                            (cust_name, total_price, `status`)
-                            VALUES(?, ?, ?)');
-    $stm->execute([$user, $total_price, false]);
-    $order_id = $pdo->lastInsertId();
-
-    $stm = $pdo->prepare('INSERT INTO order_food
-                                (order_id, food_id, quantity)
+        $stm = $pdo->prepare('INSERT INTO guest_order
+                                (cust_name, total_price, `status`)
                                 VALUES(?, ?, ?)');
-    foreach ($cartItem as $item) {
-        $stm->execute([$order_id, $item->food_id, $item->quantity]);
-    }
-    $pdo->commit();
+        $stm->execute([$user, $total_price, false]);
+        $order_id = $pdo->lastInsertId();
+    
+        $stm = $pdo->prepare('INSERT INTO order_food
+                                    (order_id, food_id, quantity)
+                                    VALUES(?, ?, ?)');
+        foreach ($cartItem as $item) {
+            $stm->execute([$order_id, $item->food_id, $item->quantity]);
+        }
+        $pdo->commit();
+    
+        $_SESSION['cart'] = [];
+        //$_SESSION['order_id'] = $order_id;
+        redirect("/page/searchOrder.php?order_id=$order_id");
 
-    $_SESSION['cart'] = [];
-    //$_SESSION['order_id'] = $order_id;
-    redirect("/page/searchOrder.php?order_id=$order_id");
+    } catch (Throwable $e) {
+        // If anything goes wrong, roll back changes
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        
+        // DISPLAY THE ERROR (Remove this after fixing)
+        echo "<h1>Error: " . $e->getMessage() . "</h1>";
+        echo "<pre>" . $e->getTraceAsString() . "</pre>";
+        exit();
+    }
 }
 
 //include "../_head.php";
@@ -209,5 +222,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     <button data-post="/page/payment.php">RM <?= Currency($total_price) ?></button>
 </div>
+
 
 
