@@ -22,10 +22,10 @@ function redirect($url) {
 }
 
 
-$host = "database-cafeteria.c3cgw3mpmpmu.us-east-1.rds.amazonaws.com"; 
-$user = "admin"; 
-$pass = "cafeteria"; 
-$dbname = "cafeteria";
+$host = getenv('DB_HOST');
+$user = getenv('DB_USER');
+$pass = getenv('DB_PASS');
+$dbname = getenv('DB_NAME');
 
 try {
 $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8", $user, $pass,
@@ -36,6 +36,7 @@ $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8", $user, $pass,
 } catch (PDOException $e) {
     die("Database connection failed: " . $e->getMessage());
 }
+
 
 
 
